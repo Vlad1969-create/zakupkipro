@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЗакупкиPro.Бел — Мониторинг тендеров</title>
+<style>
+@import url('https://googleapis.com');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#e9f1ff;--muted:#94a9cf;--dim:#6d84ab;
+  --bg0:#070d18;--bg1:#0b1424;--surf:#101c31;--surf2:#15243d;
+  --line:#22375c;--line2:#2f4a78;
+  --blue:#1f6bff;--cyan:#22d3ee;--amber:#ffb020;--green:#3ddc84;
+  --red:#ff4d5e;--magenta:#ff3d9a;--violet:#8b5cf6;
+  --sidebar-w:260px;
+}
+html,body{height:100%;}
+body{
+  font-family:'Manrope',system-ui,sans-serif;color:var(--ink);
+  background:
+    radial-gradient(1100px 560px at 8% -12%,rgba(31,107,255,.22),transparent 62%),
+    radial-gradient(900px 480px at 102% -4%,rgba(255,176,32,.15),transparent 58%),
+    radial-gradient(900px 620px at 50% 118%,rgba(34,211,238,.13),transparent 62%),
+    linear-gradient(180deg,#070d18,#0b1424 42%,#070d18);
+  background-attachment:fixed;overflow:hidden;
+}
+.header{position:relative;z-index:10;height:56px;background:linear-gradient(180deg,#080f1d,#0d1a30);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:24px;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-text{font-size:1rem;font-weight:800;background:linear-gradient(92deg,#fff,#bcd8ff 45%,#ffd489);
+  -webkit-background-clip:text;background-clip:text;color:transparent;}
+.logo-sub{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+.header-menu{display:flex;gap:18px;margin-left:20px;}
+.header-menu a{color:var(--muted);text-decoration:none;font-size:.82rem;font-weight:600;transition:.15s;}
+.header-menu a:hover{color:var(--cyan);}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:14px;}
+.header-phone{color:var(--muted);font-size:.82rem;}
+.btn{padding:7px 14px;border-radius:10px;font-size:.82rem;font-weight:700;cursor:pointer;
+  border:1px solid var(--line2);background:linear-gradient(135deg,#152340,#1b2f52);
+  color:var(--ink);transition:.18s;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{border-color:var(--cyan);transform:translateY(-1px);}
+.btn:disabled{opacity:.6;cursor:wait;transform:none;}
+.btn-sm{padding:5px 10px;border-radius:8px;font-size:.75rem;}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#04121f;border:0;
+  box-shadow:0 8px 22px rgba(31,107,255,.35);}
+.btn-danger{border-color:rgba(255,77,94,.55);background:rgba(255,77,94,.12);color:#ff8f9a;}
+.btn-danger:hover{border-color:var(--red);background:rgba(255,77,94,.22);}
+.btn-danger-solid{background:linear-gradient(135deg,#e11d48,#ff4d5e);color:#fff;border:0;
+  box-shadow:0 8px 22px rgba(255,77,94,.35);}
+.layout{position:relative;z-index:2;display:flex;height:calc(100vh - 56px);}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:linear-gradient(180deg,#080f1d,#0d1a30 55%,#080f1d);
+  border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto;}
+.sidebar-nav{flex:1;padding:12px 0;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;color:var(--muted);
+  text-decoration:none;font-size:.85rem;font-weight:600;cursor:pointer;transition:.15s;border-left:3px solid transparent;}
+.nav-item:hover{background:rgba(31,107,255,.08);color:var(--ink);}
+.nav-item.active{background:linear-gradient(90deg,rgba(31,107,255,.25),transparent);color:var(--ink);border-left-color:var(--blue);}
+.nav-item .badge{margin-left:auto;background:var(--blue);color:#fff;font-size:.65rem;padding:2px 7px;border-radius:999px;font-weight:700;}
+.nav-section{font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:800;padding:14px 18px 6px;}
+.manager{padding:14px 18px;border-top:1px solid var(--line);background:rgba(0,0,0,.2);}
+.manager-info{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.manager-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-weight:800;color:#04121f;}
+.manager-name{font-size:.72rem;color:var(--muted);}
+.manager-name b{display:block;color:var(--ink);font-size:.85rem;}
+.manager-phone{font-size:.72rem;color:var(--cyan);display:flex;align-items:center;gap:5px;}
+.main{flex:1;overflow-y:auto;padding:16px 20px;}
+.topbar{background:linear-gradient(180deg,rgba(21,36,61,.92),rgba(12,22,38,.92));
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1;align-items:center;}
+.chip{padding:5px 11px;border-radius:999px;font-size:.74rem;font-weight:700;
+  background:rgba(31,107,255,.12);color:#bcd8ff;border:1px solid rgba(31,107,255,.35);
+  cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;}
+.chip:hover{background:rgba(31,107,255,.24);}
+.chip.active{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#04121f;border:0;}
+.chip .cnt{padding:1px 6px;border-radius:999px;font-size:.66rem;background:rgba(0,0,0,.25);}
+.chip.active .cnt{background:rgba(4,18,31,.22);color:#04121f;}
+.topbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.found{font-size:.82rem;color:var(--muted);font-weight:600;}
+.found b{color:var(--ink);}
+.sort-select{padding:6px 10px;border-radius:9px;font-size:.78rem;font-weight:700;
+  background:#152340;border:1px solid var(--line2);color:var(--ink);cursor:pointer;font-family:inherit;outline:none;}
+.view-btn{padding:6px 12px;border-radius:9px;font-size:.78rem;font-weight:700;
+  background:linear-gradient(135deg,#152340,#1b2f52);border:1px solid var(--line2);color:var(--ink);cursor:pointer;font-family:inherit;}
+.view-btn.active{background:var(--blue);color:#fff;border:0;}
+.bulk-bar{position:sticky;top:0;z-index:25;display:none;align-items:center;gap:10px;
+  padding:10px 14px;margin-bottom:12px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(16,28,49,.97),rgba(23,41,72,.97));
+  border:1px solid var(--cyan);box-shadow:0 10px 28px rgba(0,0,0,.55);
+  overflow-x:auto;white-space:nowrap;}
+.bulk-bar.show{display:flex;}
+.bulk-count{font-size:.82rem;font-weight:800;color:var(--cyan);padding-right:6px;}
+.bulk-sep{width:1px;height:20px;background:var(--line2);flex-shrink:0;}
+.card-select-cb{width:18px;height:18px;accent-color:var(--cyan);cursor:pointer;flex-shrink:0;}
+mark.kw-hl{background:rgba(255,176,32,.28);color:#ffe09c;padding:0 3px;border-radius:4px;font-weight:800;}
+.cards{display:flex;flex-direction:column;gap:10px;}
+.card{background:linear-gradient(180deg,rgba(21,36,61,.92),rgba(12,22,38,.92));
+  border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;transition:.18s;}
+.card:hover{border-color:var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.card.selected{border-color:var(--cyan);background:linear-gradient(180deg,rgba(25,47,82,.95),rgba(14,27,48,.95));}
+.card-actions{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;}
+.card-actions button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);
+  background:linear-gradient(135deg,#152340,#1b2f52);color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:14px;}
+.card-actions button:hover{border-color:var(--cyan);color:var(--cyan);}
+.card-actions button.fav{color:var(--amber);border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.14);}
+.card-actions button.hidden-active{color:var(--cyan);border-color:rgba(34,211,238,.55);background:rgba(34,211,238,.12);}
+.card-body{flex:1;min-width:0;}
+.card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+.card-source{font-size:.75rem;color:var(--cyan);font-weight:700;text-decoration:none;}
+.card-number{font-size:.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.card-days{font-size:.72rem;color:var(--amber);}
+.card-days.urgent{color:var(--red);}
+.card-price{font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:700;color:var(--amber);margin-left:auto;}
+.marker-select{padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:700;
+  cursor:pointer;font-family:inherit;outline:none;border:1px solid var(--line2);background:#15243d;color:var(--ink);}
+.marker-select.m-none{background:rgba(148,169,207,.1);color:var(--muted);}
+.marker-select.m-studying{background:rgba(34,211,238,.14);color:#8fe6f7;border-color:rgba(34,211,238,.45);}
+.marker-select.m-request_clarification{background:rgba(139,92,246,.16);color:#c4b5fd;border-color:rgba(139,92,246,.45);}
+.marker-select.m-preparing_docs{background:rgba(255,176,32,.15);color:#ffd489;border-color:rgba(255,176,32,.45);}
+.marker-select.m-in_work{background:rgba(31,107,255,.18);color:#93c5fd;border-color:rgba(31,107,255,.5);}
+.marker-select.m-docs_submitted{background:rgba(255,176,32,.22);color:#ffe4a3;border-color:rgba(255,176,32,.6);}
+.marker-select.m-won{background:rgba(61,220,132,.16);color:#7bf0b0;border-color:rgba(61,220,132,.5);}
+.marker-select.m-lost{background:rgba(255,77,94,.15);color:#ff9aa4;border-color:rgba(255,77,94,.45);}
+.marker-select.m-under_control{background:rgba(255,61,154,.15);color:#ff9ece;border-color:rgba(255,61,154,.45);}
+.marker-select option{background:#0d1a30;color:#e9f1ff;}
+.card-title{font-size:.95rem;font-weight:700;color:#fff;margin-bottom:10px;line-height:1.35;}
+.card-title a{color:var(--cyan);text-decoration:none;cursor:pointer;}
+.card-title a:hover{color:var(--amber);}
+.card-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;}
+.card-field .label{color:var(--dim);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:3px;}
+.card-field .value{color:var(--ink);font-size:.82rem;font-weight:500;}
+.card-field .sub{color:var(--muted);font-size:.72rem;margin-top:2px;font-family:'JetBrains Mono',monospace;}
+.card-financing{font-size:.76rem;color:var(--muted);padding-top:8px;border-top:1px solid var(--line);margin-bottom:8px;}
+.card-financing .label{color:var(--dim);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:3px;}
+.card-comment-preview{font-size:.76rem;color:#ffd489;background:rgba(255,176,32,.08);
+  border:1px solid rgba(255,176,32,.25);border-radius:8px;padding:6px 10px;margin-bottom:8px;}
+.card-footer{display:flex;gap:16px;padding-top:8px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);font-weight:600;}
+.card-footer a{color:var(--muted);text-decoration:none;cursor:pointer;}
+.card-footer a:hover,.card-footer a.has-items{color:var(--cyan);}
+.card-footer a.has-comment{color:var(--amber);}
+.inline-drawer{margin-top:10px;padding:10px;border-radius:10px;background:#0a1324;border:1px solid var(--line);display:none;}
+.inline-drawer.open{display:block;}
+.filters-page{display:none;gap:16px;grid-template-columns:320px 1fr;align-items:start;}
+.filters-page.active{display:grid;}
+.panel{background:linear-gradient(180deg,rgba(21,36,61,.92),rgba(12,22,38,.92));
+  border:1px solid var(--line);border-radius:14px;padding:16px;}
+.panel-title{font-size:.95rem;font-weight:800;color:#fff;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.sf-item{padding:11px 12px;border-radius:10px;background:#0d182b;border:1px solid var(--line);margin-bottom:8px;cursor:pointer;transition:.15s;}
+.sf-item:hover,.sf-item.active{border-color:var(--cyan);background:#12223d;}
+.sf-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}
+.sf-item-name{font-weight:700;font-size:.86rem;color:#fff;}
+.sf-item-badge{background:rgba(34,211,238,.16);color:var(--cyan);font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:999px;}
+.sf-item-meta{font-size:.74rem;color:var(--muted);line-height:1.35;}
+.f-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:12px;}
+.f-full{grid-column:1 / -1;}
+.f-group label{display:block;font-size:.74rem;color:var(--muted);margin-bottom:5px;font-weight:700;}
+.f-hint{font-size:.68rem;color:var(--dim);margin-top:3px;}
+.f-input{width:100%;padding:9px 12px;border-radius:10px;background:#0e1a2e;border:1px solid var(--line2);
+  color:var(--ink);font-family:inherit;font-size:.84rem;outline:none;}
+.f-input:focus{border-color:var(--cyan);}
+/* Выпадающие мультиселекты по аналогии с площадкой */
+.ms-wrap{position:relative;}
+.ms-btn{width:100%;min-height:40px;padding:7px 12px;border-radius:10px;background:#0e1a2e;border:1px solid var(--line2);
+  color:var(--ink);font-family:inherit;font-size:.82rem;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ms-btn:hover,.ms-wrap.open .ms-btn{border-color:var(--cyan);}
+.ms-tags{display:flex;flex-wrap:wrap;gap:4px;flex:1;}
+.ms-tag{background:rgba(31,107,255,.22);border:1px solid rgba(34,211,238,.4);color:#cfe4ff;
+  padding:2px 7px;border-radius:6px;font-size:.72rem;font-weight:600;display:inline-flex;align-items:center;gap:4px;}
+.ms-placeholder{color:var(--dim);font-size:.82rem;}
+.ms-drop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#0c172b;
+  border:1px solid var(--cyan);border-radius:11px;box-shadow:0 16px 36px rgba(0,0,0,.65);
+  max-height:240px;overflow-y:auto;padding:6px;display:none;}
+.ms-wrap.open .ms-drop{display:block;}
+.ms-opt{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:.8rem;color:var(--ink);cursor:pointer;}
+.ms-opt:hover{background:rgba(34,211,238,.12);}
+.ms-opt input{accent-color:var(--cyan);width:15px;height:15px;}
+.ms-actions{display:flex;justify-content:space-between;padding:5px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:.72rem;}
+.ms-actions a{color:var(--cyan);cursor:pointer;text-decoration:none;font-weight:700;}
+.word-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+.word-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  font-size:.72rem;font-weight:700;background:rgba(34,211,238,.12);color:#9ee8f7;border:1px solid rgba(34,211,238,.35);}
+.word-pill b{color:var(--amber);font-family:'JetBrains Mono',monospace;}
+.expert-box{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.28);cursor:pointer;}
+.expert-box input{width:17px;height:17px;accent-color:var(--cyan);}
+.sources-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.source-check{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:9px;
+  background:#0e1a2e;border:1px solid var(--line);cursor:pointer;font-size:.76rem;color:var(--ink);}
+.source-check input{accent-color:var(--cyan);}
+.preview-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+  border-radius:11px;background:#0a1324;border:1px solid var(--line2);margin-top:14px;flex-wrap:wrap;gap:10px;}
+.preview-count{font-size:.88rem;color:var(--muted);}
+.preview-count b{color:var(--cyan);font-size:1.1rem;font-family:'JetBrains Mono',monospace;}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#0b1526;}
+table{width:100%;border-collapse:collapse;font-size:.82rem;}
+th{background:linear-gradient(135deg,#16243d,#1c3055);color:#cfe1ff;text-align:left;padding:10px 12px;font-weight:800;border-bottom:1px solid var(--line2);}
+td{padding:9px 12px;border-bottom:1px solid #172740;color:#d7e4fb;vertical-align:top;}
+tr:hover td{background:rgba(34,211,238,.08);}
+tr.selected td{background:rgba(34,211,238,.14);}
+.price{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--amber);white-space:nowrap;}
+.src{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:#8fe6f7;}
+.modal-overlay{position:fixed;inset:0;background:rgba(7,13,24,.85);backdrop-filter:blur(8px);
+  z-index:100;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:linear-gradient(180deg,#101c31,#0b1424);border:1px solid var(--line);
+  border-radius:16px;max-width:960px;width:100%;max-height:90vh;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.6);}
+.modal-confirm{max-width:460px;border-color:rgba(255,77,94,.55);}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;}
+.modal-header h2{font-size:1.05rem;font-weight:800;color:#fff;flex:1;}
+.modal-close{width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;font-size:18px;}
+.modal-body{padding:20px;overflow-y:auto;flex:1;}
+.confirm-text{font-size:.92rem;color:var(--ink);line-height:1.55;margin-bottom:12px;}
+.confirm-warn{font-size:.8rem;color:#ff9aa4;background:rgba(255,77,94,.1);border:1px solid rgba(255,77,94,.3);
+  border-radius:10px;padding:10px 12px;margin-bottom:18px;}
+.confirm-actions{display:flex;justify-content:flex-end;gap:10px;}
+.detail-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.detail-price{font-family:'JetBrains Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--amber);margin-left:auto;}
+.detail-title{font-size:1.12rem;font-weight:700;color:#fff;margin-bottom:14px;line-height:1.4;}
+.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px;
+  background:rgba(0,0,0,.22);padding:14px;border-radius:12px;border:1px solid var(--line);}
+.detail-field .label{color:var(--dim);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin-bottom:3px;}
+.detail-field .value{color:var(--ink);font-size:.88rem;}
+.detail-actions-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:16px;}
+.tab{padding:9px 16px;background:transparent;border:1px solid var(--line);border-bottom:0;
+  border-radius:10px 10px 0 0;color:var(--muted);font-weight:700;cursor:pointer;font-family:inherit;font-size:.85rem;}
+.tab.active{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#04121f;border-color:var(--blue);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.file-list{display:flex;flex-direction:column;gap:8px;}
+.file-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
+  background:#0e1a2e;border:1px solid var(--line);flex-wrap:wrap;}
+.file-badge{padding:3px 8px;border-radius:6px;font-size:.7rem;font-weight:800;text-transform:uppercase;
+  background:rgba(34,211,238,.15);color:var(--cyan);font-family:'JetBrains Mono',monospace;}
+.file-name{flex:1;font-size:.84rem;color:var(--ink);word-break:break-word;min-width:180px;}
+.doc-viewer-box{background:#08101e;border:1px solid var(--line2);border-radius:10px;padding:14px;
+  font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:1.55;color:#dbeafe;
+  white-space:pre-wrap;max-height:58vh;overflow-y:auto;}
+.search-inline{background:#0e1a2e;border:1px solid var(--line2);border-radius:10px;
+  color:var(--ink);padding:6px 11px;font-family:inherit;font-size:.8rem;outline:none;}
+.comment-area{width:100%;min-height:95px;padding:12px;background:#0e1a2e;
+  border:1px solid var(--line);border-radius:10px;color:var(--ink);font-family:inherit;font-size:.9rem;resize:vertical;}
+.toast{position:fixed;bottom:22px;right:22px;z-index:200;padding:10px 16px;border-radius:11px;
+  background:#101c31;border:1px solid var(--cyan);color:#e9f1ff;font-size:.82rem;font-weight:700;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(10px);transition:.22s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+.empty{text-align:center;padding:34px;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <svg width="36" height="36" viewBox="0 0 50 50"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6bff"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#ffb020"/>
+    </linearGradient></defs>
+    <rect x="1.5" y="1.5" width="47" height="47" rx="14" fill="#0c1830" stroke="url(#g)" stroke-width="1.8"/>
+    <path d="M28 8 L16 28 h8 l-3 15 14-21 h-8 z" fill="url(#g)"/>
+    </svg>
+    <div>
+      <div class="logo-text">ЗакупкиPro.Бел</div>
+      <div class="logo-sub">Мониторинг тендеров</div>
+    </div>
+  </div>
+  <nav class="header-menu">
+    <a href="#" onclick="switchSection('all');return false;">Возможности</a>
+    <a href="#" onclick="switchSection('filters');return false;">Фильтры</a>
+    <a href="#" onclick="switchSection('all');return false;">Интеграции</a>
+    <a href="#" onclick="switchSection('all');return false;">Стоимость</a>
+    <a href="#" onclick="switchSection('all');return false;">Вопросы</a>
+    <a href="#" onclick="switchSection('all');return false;">Контакты</a>
+  </nav>
+  <div class="header-right">
+    <span class="header-phone">📞 +375 (29) 000-00-00</span>
+    <button class="btn" id="headerRefreshBtn" onclick="refreshAll()">↻ Обновить</button>
+    <button class="btn btn-primary" onclick="switchSection('filters')">+ Задать условия поиска</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-sec="all" onclick="switchSection('all')">Список закупок</div>
+      <div class="nav-item" data-sec="saved" onclick="switchSection('saved')">Сохранённые</div>
+      <div class="nav-item" data-sec="hidden" onclick="switchSection('hidden')">Скрытые</div>
+      <div class="nav-item" data-sec="filters" onclick="switchSection('filters')">Фильтры</div>
+      <div class="nav-item" onclick="switchSection('saved')">Маркеры</div>
+      <div class="nav-section">Аналитика</div>
+      <div class="nav-item" onclick="toast('Аналитика — в разработке')">Аналитика</div>
+      <div class="nav-item" onclick="toast('Результаты торгов — в разработке')">Результаты</div>
+      <div class="nav-item" onclick="switchSection('filters')">Мои коды ОКРБ</div>
+      <div class="nav-item" onclick="toast('Планы закупок — в разработке')">Планы закупок</div>
+      <div class="nav-item" onclick="toast('Проверка контрагентов — в разработке')">Проверка контрагентов <span class="badge">beta</span></div>
+      <div class="nav-item" onclick="toast('Настройки — в разработке')">Настройки</div>
+    </nav>
+    <div class="manager">
+      <div class="manager-info">
+        <div class="manager-avatar">В</div>
+        <div class="manager-name">Ваш менеджер<b>Владимир</b></div>
+      </div>
+      <div class="manager-phone">📞 +375 (29) 777-80-43</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="tendersSection">
+      <div class="topbar">
+        <div class="chips" id="topChips"></div>
+        <div class="topbar-right">
+          <div class="found">Найдено: <b id="foundCount">0</b></div>
+          <select class="sort-select" id="sortSelect" onchange="loadTenders()">
+            <option value="scraped_at">По дате добавления</option>
+            <option value="submission_end">По сроку подачи</option>
+            <option value="amount">По стоимости</option>
+          </select>
+          <button class="view-btn active" data-view="cards" onclick="setView('cards')">☰</button>
+          <button class="view-btn" data-view="table" onclick="setView('table')">⊞</button>
+        </div>
+      </div>
+
+      <!-- Скролл-бар / панель групповых операций -->
+      <div class="bulk-bar" id="bulkActionBar">
+        <input type="checkbox" class="card-select-cb" id="bulkSelectAllCb" title="Выделить все / снять" onchange="toggleSelectAll(this.checked)">
+        <span class="bulk-count" id="bulkSelectedCount">Выбрано: 0</span>
+        <span class="bulk-sep"></span>
+        <button class="btn btn-sm" onclick="runBulkAction('favorite')">⭐ В сохранённые</button>
+        <button class="btn btn-sm" onclick="runBulkAction('unfavorite')">☆ Убрать из сохранённых</button>
+        <button class="btn btn-sm" onclick="runBulkAction('hide')">👁 Скрыть</button>
+        <button class="btn btn-sm" onclick="runBulkAction('unhide')">↩ Вернуть из скрытых</button>
+        <select class="sort-select" id="bulkMarkerSelect" onchange="if(this.value){runBulkAction('marker', this.value);this.value='';}">
+          <option value="">🏷 Назначить маркер...</option>
+          <option value="studying">Изучаем</option>
+          <option value="request_clarification">Запрос разъяснений</option>
+          <option value="preparing_docs">Готовим документы</option>
+          <option value="in_work">В работе</option>
+          <option value="docs_submitted">Документы поданы</option>
+          <option value="won">Выигран</option>
+          <option value="lost">Проигран</option>
+          <option value="under_control">На контроле</option>
+          <option value="none">Без маркера</option>
+        </select>
+        <span class="bulk-sep"></span>
+        <button class="btn btn-sm btn-danger" onclick="openDeleteConfirmModal()">🗑 Удалить из базы</button>
+        <button class="btn btn-sm" style="margin-left:auto;" onclick="clearSelection()">✕ Снять выделение</button>
+      </div>
+
+      <div class="cards" id="cardsList"></div>
+      <div class="table-wrap" id="tableView" style="display:none;">
+        <table>
+          <thead><tr><th style="width:36px;"><input type="checkbox" class="card-select-cb" id="tableSelectAllCb" onchange="toggleSelectAll(this.checked)"></th><th>Источник / Номер</th><th>Текст закупки</th><th>Заказчик</th><th>Статус</th><th>Срок</th><th>Цена, BYN</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="filters-page" id="filtersSection">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Мои фильтры</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" title="Восстановить удалённые базовые фильтры" onclick="restoreDefaultFilters()">↺ Шаблоны</button>
+            <button class="btn btn-sm btn-primary" onclick="newFilterForm()">+ Новый</button>
+          </div>
+        </div>
+        <div id="savedFiltersList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span id="filterFormTitle">Задайте условия: что вы поставляете</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="resetFilterBtn" style="display:none;" onclick="resetCurrentFilter()">↺ Сбросить до исходного</button>
+            <button class="btn btn-sm btn-danger" id="deleteFilterBtn" style="display:none;" onclick="deleteCurrentFilter()">🗑 Удалить</button>
+          </div>
+        </div>
+        <div class="f-grid">
+          <div class="f-group f-full">
+            <label>Название фильтра</label>
+            <input class="f-input" id="sfName" type="text" placeholder="Например: Кабельная продукция и электромонтаж">
+          </div>
+          <div class="f-group">
+            <label>Предмет закупки / ключевые связки (через запятую)</label>
+            <textarea class="f-input" id="sfKeywords" rows="3" placeholder="ремонт кабельных линий, монтаж муфт, обслуживание электроустановок" oninput="debouncedPreview()"></textarea>
+            <div class="word-pills" id="wordCountsPills"></div>
+          </div>
+          <div class="f-group">
+            <label>Слова-исключения (минус-слова)</label>
+            <textarea class="f-input" id="sfExclude" rows="3" placeholder="оптоволокно, волс, телефонный, интернет, лифт" oninput="debouncedPreview()"></textarea>
+            <div class="f-hint">Закупки с этими словами будут исключены</div>
+          </div>
+          <div class="f-group f-full">
+            <label class="expert-box">
+              <input type="checkbox" id="sfExpert" onchange="debouncedPreview()">
+              <div>
+                <div style="font-weight:800;color:#fff;font-size:.82rem;">⚡ Экспертный режим</div>
+                <div style="font-size:.73rem;color:var(--muted);">Искать ключевые слова также внутри лотов и текста прикреплённых файлов (DOCX, XLSX, PDF)</div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Выпадающие списки расширенного поиска (по аналогии с goszakupki.by) -->
+          <div class="f-group">
+            <label>Вид процедуры закупки</label>
+            <div class="ms-wrap" id="msTypes"></div>
+          </div>
+          <div class="f-group">
+            <label>Статус закупки</label>
+            <div class="ms-wrap" id="msStatuses"></div>
+          </div>
+          <div class="f-group">
+            <label>Область заказчика / организатора</label>
+            <div class="ms-wrap" id="msRegions"></div>
+          </div>
+          <div class="f-group">
+            <label>Источники финансирования</label>
+            <div class="ms-wrap" id="msFinancing"></div>
+          </div>
+
+          <div class="f-group">
+            <label>Отрасль (как в дереве отраслей площадки)</label>
+            <input class="f-input" id="sfIndustry" type="text" placeholder="Строительство, Энергетика, ЖКХ" oninput="debouncedPreview()">
+          </div>
+          <div class="f-group">
+            <label>Коды ОКРБ (через запятую)</label>
+            <input class="f-input" id="sfOkr" type="text" placeholder="33.14, 43.21" oninput="debouncedPreview()">
+          </div>
+          <div class="f-group">
+            <label>УНП заказчиков / организаторов (через запятую)</label>
+            <input class="f-input" id="sfUnp" type="text" placeholder="400074854, 100123456" oninput="debouncedPreview()">
+          </div>
+          <div class="f-group" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label>Стоимость с (BYN)</label>
+              <input class="f-input" id="sfMinAmount" type="number" step="0.01" placeholder="0" oninput="debouncedPreview()">
+            </div>
+            <div>
+              <label>Стоимость по (BYN)</label>
+              <input class="f-input" id="sfMaxAmount" type="number" step="0.01" placeholder="1 000 000" oninput="debouncedPreview()">
+            </div>
+          </div>
+          <div class="f-group f-full">
+            <label>Площадки</label>
+            <div class="sources-grid" id="sfSourcesGrid"></div>
+          </div>
+        </div>
+        <div class="preview-bar">
+          <div class="preview-count">В базе по фильтру: <b id="previewCountNum">0</b></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn" onclick="saveFilter(false)">💾 Сохранить фильтр</button>
+            <button class="btn" id="scrapeFilterBtn" onclick="scrapeByCurrentFilter()">🌐 Найти на площадках</button>
+            <button class="btn btn-primary" onclick="saveFilter(true)">✓ Сохранить и найти на сайтах</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Модальное окно подтверждения удаления в стиле БД -->
+<div class="modal-overlay" id="confirmDeleteModal">
+  <div class="modal modal-confirm">
+    <div class="modal-header">
+      <h2 style="color:#ff8f9a;">🗑 Подтверждение удаления из базы</h2>
+      <button class="modal-close" onclick="closeModal('confirmDeleteModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-text" id="confirmDeleteText">Вы действительно хотите безвозвратно удалить выбранные закупки?</div>
+      <div class="confirm-warn">⚠️ Вместе с карточками будут удалены все привязанные к ним лоты и скачанные документы. Это действие нельзя отменить.</div>
+      <div class="confirm-actions">
+        <button class="btn" onclick="closeModal('confirmDeleteModal')">Отмена</button>
+        <button class="btn btn-danger-solid" id="confirmDeleteYesBtn" onclick="confirmBulkDelete()">🗑 Удалить навсегда</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tenderModal">
+  <div class="modal">
+    <div class="modal-header"><h2>Детали закупки</h2><button class="modal-close" onclick="closeModal('tenderModal')">✕</button></div>
+    <div class="modal-body" id="tenderModalBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="docModal">
+  <div class="modal" style="max-width:920px;">
+    <div class="modal-header"><h2 id="docModalTitle">Просмотр документа</h2><button class="modal-close" onclick="closeModal('docModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center;">
+        <input class="search-inline" id="docSearchInput" style="flex:1;" type="text" placeholder="Поиск по тексту документа..." oninput="renderDocText()">
+        <span id="docMatchInfo" style="font-size:.78rem;color:var(--cyan);font-weight:700;"></span>
+      </div>
+      <div class="doc-viewer-box" id="docViewerText">Загрузка...</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<!-- === PART 4 === -->
+<script>
+const ALL_SOURCES = new Array('goszakupki.by','icetrade.by','zakupki.butb.by','ppt.butb.by','tws.butb.by','bidmart.by','zakupki.minsktrans.by','zakupki.mts.by');
+const MARKERS = new Array(
+  {value:'none',label:'Без маркера'},
+  {value:'studying',label:'Изучаем'},
+  {value:'request_clarification',label:'Запрос разъяснений'},
+  {value:'preparing_docs',label:'Готовим документы'},
+  {value:'in_work',label:'В работе'},
+  {value:'docs_submitted',label:'Документы поданы'},
+  {value:'won',label:'Выигран'},
+  {value:'lost',label:'Проигран'},
+  {value:'under_control',label:'На контроле'}
+);
+
+const PROC_TYPES = new Array(
+  {value:'Auction',label:'Электронный аукцион'},
+  {value:'Request',label:'Запрос ценовых предложений'},
+  {value:'eTrade',label:'Открытый конкурс / конкурс'},
+  {value:'twoStageFirst',label:'Двухэтапный конкурс (первый этап)'},
+  {value:'twoStageSecond',label:'Двухэтапный конкурс (второй этап)'},
+  {value:'Marketing',label:'Заявка (запрос) о предоставлении сведений'},
+  {value:'costLimit',label:'Заявка о ценах (тарифах) на ТРУ'},
+  {value:'Limited',label:'Конкурс с ограниченным участием'},
+  {value:'singleSource',label:'Закупка из одного источника (в электронном виде)'},
+  {value:'eSingleSource',label:'Закупка из одного источника на ЭТП'},
+  {value:'Other',label:'Иной вид процедуры закупки'}
+);
+
+const SITE_STATUSES = new Array(
+  {value:'Submission',label:'Подача предложений'},
+  {value:'SubmissionEss',label:'Подача документов/сведений'},
+  {value:'WaitingForBargain',label:'Ожидание торгов'},
+  {value:'Examination',label:'Рассмотрение предложений'},
+  {value:'ExaminationEss',label:'Рассмотрение документов/сведений'},
+  {value:'Bargain',label:'Проводятся торги'},
+  {value:'Quantification',label:'Определение победителя'},
+  {value:'Signing',label:'Подписание договора'},
+  {value:'ProviderSelected',label:'Выбран продавец (поставщик)'},
+  {value:'Preselection',label:'Предварительный отбор'},
+  {value:'DocsApproval',label:'Утверждение конкурсных документов'},
+  {value:'Different',label:'Различен по лотам'},
+  {value:'Paused',label:'Приостановлен'},
+  {value:'Closed',label:'Завершен'},
+  {value:'Canceled',label:'Отменен'},
+  {value:'Manque',label:'Признан несостоявшимся'},
+  {value:'ManqueEss',label:'Завершен без выбора'}
+);
+
+const SITE_REGIONS = new Array(
+  {value:'1',label:'Брестская область'},
+  {value:'2',label:'Витебская область'},
+  {value:'3',label:'Гомельская область'},
+  {value:'4',label:'Гродненская область'},
+  {value:'5',label:'Минская область'},
+  {value:'6',label:'Могилевская область'},
+  {value:'7',label:'г. Минск'}
+);
+
+const SITE_FINANCING = new Array(
+  {value:'budget',label:'Государственные закупки'},
+  {value:'own',label:'Закупки за собственные средства'}
+);
+
+function markerLabel(v){for(var i=0;i<MARKERS.length;i++)if(MARKERS[i].value===v)return MARKERS[i].label;return 'Без маркера';}
+
+var tenders = new Array();
+var savedFilters = new Array();
+var selectedIds = new Set();
+var currentSection = 'all';
+var activeFilterId = null;
+var markerFilter = '';
+var editingFilterId = null;
+var previewTimer = null;
+var currentDocRawText = '';
+
+/* Состояние выпадающих мультиселектов */
+var msState = {
+  msTypes: new Set(),
+  msStatuses: new Set(['Submission','SubmissionEss']),
+  msRegions: new Set(),
+  msFinancing: new Set()
+};
+
+function renderMultiSelect(containerId, optionsList, placeholderText){
+  var wrap = document.getElementById(containerId);
+  if(!wrap) return;
+  var selSet = msState[containerId];
+  var tagsHtml = '';
+  if(selSet.size === 0){
+    tagsHtml = '<span class="ms-placeholder">' + esc(placeholderText) + '</span>';
+  } else {
+    var tags = new Array();
+    optionsList.forEach(function(opt){
+      if(selSet.has(opt.value)){
+        tags.push('<span class="ms-tag">' + esc(opt.label) + '</span>');
+      }
+    });
+    tagsHtml = tags.join('');
+  }
+  var optsHtml = optionsList.map(function(opt){
+    var chk = selSet.has(opt.value) ? 'checked' : '';
+    return '<label class="ms-opt" onclick="event.stopPropagation()">' +
+      '<input type="checkbox" value="' + esc(opt.value) + '" ' + chk + ' onchange="onMsChange(\'' + containerId + '\',\'' + esc(opt.value) + '\',this.checked)">' +
+      '<span>' + esc(opt.label) + '</span></label>';
+  }).join('');
+
+  wrap.innerHTML =
+    '<button type="button" class="ms-btn" onclick="toggleMsDrop(\'' + containerId + '\',event)">' +
+      '<div class="ms-tags">' + tagsHtml + '</div><span>▾</span>' +
+    '</button>' +
+    '<div class="ms-drop" onclick="event.stopPropagation()">' +
+      '<div class="ms-actions">' +
+        '<a onclick="msSelectAll(\'' + containerId + '\',true)">Выбрать все</a>' +
+        '<a onclick="msSelectAll(\'' + containerId + '\',false)">Очистить</a>' +
+      '</div>' +
+      optsHtml +
+    '</div>';
+}
+
+function renderAllMultiSelects(){
+  renderMultiSelect('msTypes', PROC_TYPES, 'Все виды процедур...');
+  renderMultiSelect('msStatuses', SITE_STATUSES, 'Все статусы...');
+  renderMultiSelect('msRegions', SITE_REGIONS, 'Все области и г. Минск...');
+  renderMultiSelect('msFinancing', SITE_FINANCING, 'Все источники финансирования...');
+}
+
+function toggleMsDrop(containerId, ev){
+  ev.stopPropagation();
+  document.querySelectorAll('.ms-wrap').forEach(function(w){
+    if(w.id !== containerId) w.classList.remove('open');
+  });
+  var el = document.getElementById(containerId);
+  if(el) el.classList.toggle('open');
+}
+
+function onMsChange(containerId, val, checked){
+  if(checked) msState[containerId].add(val); else msState[containerId].delete(val);
+  renderAllMultiSelects();
+  var el = document.getElementById(containerId);
+  if(el) el.classList.add('open');
+  debouncedPreview();
+}
+
+function msSelectAll(containerId, selectAll){
+  var map = {msTypes:PROC_TYPES, msStatuses:SITE_STATUSES, msRegions:SITE_REGIONS, msFinancing:SITE_FINANCING};
+  msState[containerId].clear();
+  if(selectAll){
+    (map[containerId] || new Array()).forEach(function(o){ msState[containerId].add(o.value); });
+  }
+  renderAllMultiSelects();
+  var el = document.getElementById(containerId);
+  if(el) el.classList.add('open');
+  debouncedPreview();
+}
+
+document.addEventListener('click', function(){
+  document.querySelectorAll('.ms-wrap.open').forEach(function(w){ w.classList.remove('open'); });
+});
+
+function esc(s){return(s==null?'':String(s)).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(v){return(v==null||v===0||isNaN(v))?'—':Number(v).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtDate(d){if(!d)return'—';var dt=new Date(d);return isNaN(dt)?'—':dt.toLocaleDateString('ru-RU');}
+function daysLeft(d){return d?Math.ceil((new Date(d)-new Date())/86400000):null;}
+
+function toast(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('show');},3000);
+}
+
+function getActiveHighlightTerms(){
+  var terms=new Array();
+  if(activeFilterId){
+    var sf=savedFilters.find(function(x){return x.id===activeFilterId;});
+    if(sf&&sf.keywords){
+      sf.keywords.split(/[,;\n]+/).forEach(function(ph){
+        ph.trim().split(/\s+/).forEach(function(w){if(w.length>=3)terms.push(w);});
+      });
+    }
+  }
+  return terms;
+}
+
+function highlightText(rawText){
+  var safe=esc(rawText||'');
+  var terms=getActiveHighlightTerms();
+  if(!terms.length||!safe)return safe;
+  var stems=terms.map(function(t){
+    var l=t.toLowerCase();
+    if(l.length>6)return l.slice(0,-2);
+    if(l.length>4)return l.slice(0,-1);
+    return l;
+  }).filter(function(s){return s.length>=3;});
+  if(!stems.length)return safe;
+  var escaped=stems.map(function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');});
+  var rx=new RegExp('('+escaped.join('|')+'[а-яА-ЯёЁa-zA-Z0-9-]*)','gi');
+  return safe.replace(rx,'<mark class="kw-hl">$1</mark>');
+}
+
+/* Групповые операции и выделение */
+function updateBulkBar(){
+  var bar=document.getElementById('bulkActionBar');
+  var cntEl=document.getElementById('bulkSelectedCount');
+  var allCb=document.getElementById('bulkSelectAllCb');
+  var tblCb=document.getElementById('tableSelectAllCb');
+  var count=selectedIds.size;
+  if(bar)bar.classList.toggle('show',count>0);
+  if(cntEl)cntEl.textContent='Выбрано: '+count;
+  var isAll=tenders.length>0&&tenders.every(function(t){return selectedIds.has(t.id);});
+  if(allCb)allCb.checked=isAll;
+  if(tblCb)tblCb.checked=isAll;
+}
+
+function toggleSelectOne(id,checked){
+  if(checked)selectedIds.add(id);else selectedIds.delete(id);
+  updateBulkBar();
+  renderCards();
+  renderTable();
+}
+
+function toggleSelectAll(checked){
+  if(checked){
+    tenders.forEach(function(t){selectedIds.add(t.id);});
+  }else{
+    selectedIds.clear();
+  }
+  updateBulkBar();
+  renderCards();
+  renderTable();
+}
+
+function clearSelection(){
+  selectedIds.clear();
+  updateBulkBar();
+  renderCards();
+  renderTable();
+}
+
+async function runBulkAction(action,markerVal){
+  if(!selectedIds.size)return;
+  var ids=Array.from(selectedIds);
+  try{
+    var r=await fetch('/api/v1/tenders/bulk',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ids:ids,action:action,marker:markerVal||null})
+    });
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    var res=await r.json();
+    clearSelection();
+    await loadSavedFilters();
+    await loadTenders();
+    var labels={
+      favorite:'⭐ Добавлено в сохранённые',
+      unfavorite:'☆ Убрано из сохранённых',
+      hide:'👁 Скрыто закупок',
+      unhide:'↩ Возвращено из скрытых',
+      marker:'🏷 Маркер назначен',
+      delete:'🗑 Удалено закупок'
+    };
+    toast((labels[action]||'Выполнено')+': '+res.affected);
+  }catch(e){
+    toast('Ошибка групповой операции: '+e.message);
+  }
+}
+
+function openDeleteConfirmModal(){
+  var count=selectedIds.size;
+  if(!count)return;
+  document.getElementById('confirmDeleteText').innerHTML=
+    'Вы действительно хотите безвозвратно удалить выбранные закупки (<b>'+count+' шт.</b>) из базы данных?';
+  document.getElementById('confirmDeleteModal').classList.add('show');
+}
+
+async function confirmBulkDelete(){
+  var btn=document.getElementById('confirmDeleteYesBtn');
+  if(btn){btn.disabled=true;btn.textContent='Удаляем...';}
+  try{
+    await runBulkAction('delete');
+    closeModal('confirmDeleteModal');
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='🗑 Удалить навсегда';}
+  }
+}
+
+function switchSection(sec){
+  currentSection=sec;markerFilter='';clearSelection();
+  document.querySelectorAll('.nav-item[data-sec]').forEach(function(n){n.classList.toggle('active',n.dataset.sec===sec);});
+  var isF=(sec==='filters');
+  document.getElementById('tendersSection').style.display=isF?'none':'block';
+  document.getElementById('filtersSection').classList.toggle('active',isF);
+  if(isF){
+    renderSavedFiltersSidebar();
+    if(!editingFilterId)newFilterForm();
+  }else{
+    renderTopChips();
+    loadTenders();
+  }
+}
+
+function setView(mode){
+  document.querySelectorAll('.view-btn').forEach(function(b){b.classList.toggle('active',b.dataset.view===mode);});
+  document.getElementById('cardsList').style.display=mode==='cards'?'flex':'none';
+  document.getElementById('tableView').style.display=mode==='table'?'block':'none';
+}
+
+function renderTopChips(){
+  var box=document.getElementById('topChips');
+  if(currentSection==='saved'){
+    var items=new Array({value:'',label:'Все сохранённые'}).concat(MARKERS);
+    box.innerHTML=items.map(function(m){
+      return '<div class="chip '+(markerFilter===m.value?'active':'')+'" onclick="setMarkerFilter(\''+m.value+'\')">'+m.label+'</div>';
+    }).join('');
+    return;
+  }
+  if(currentSection==='hidden'){box.innerHTML='<div class="chip active">Скрытые закупки</div>';return;}
+  var chips=new Array();
+  chips.push('<div class="chip '+(activeFilterId===null?'active':'')+'" onclick="selectFilterChip(null, false)">Все закупки</div>');
+  savedFilters.forEach(function(sf){
+    chips.push('<div class="chip '+(activeFilterId===sf.id?'active':'')+'" onclick="selectFilterChip('+sf.id+', true)">'+esc(sf.name)+' <span class="cnt">'+sf.match_count+'</span></div>');
+  });
+  chips.push('<div class="chip" onclick="switchSection(\'filters\')">+ Настроить фильтры</div>');
+  box.innerHTML=chips.join('');
+}
+
+async function selectFilterChip(fid,scrapeSites){
+  activeFilterId=fid;
+  clearSelection();
+  renderTopChips();
+  if(fid&&scrapeSites){
+    await syncFromSites(fid);
+  }else{
+    await loadTenders();
+  }
+}
+
+function setMarkerFilter(val){markerFilter=val;clearSelection();renderTopChips();loadTenders();}
+
+async function loadSavedFilters(){
+  try{
+    var r=await fetch('/api/v1/filters/');
+    if(r.ok){savedFilters=await r.json();renderTopChips();renderSavedFiltersSidebar();}
+  }catch(e){}
+}
+
+async function loadTenders(){
+  var tab=currentSection==='saved'?'saved':(currentSection==='hidden'?'hidden':'all');
+  var sortBy=document.getElementById('sortSelect').value;
+  var p=new URLSearchParams({per_page:'100',tab:tab,sort_by:sortBy});
+  if(tab==='all'&&activeFilterId)p.set('filter_id',String(activeFilterId));
+  if(tab==='saved'&&markerFilter)p.set('marker',markerFilter);
+  try{
+    var r=await fetch('/api/v1/tenders/?'+p.toString());
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    var data=await r.json();
+    tenders=data.items||new Array();
+    document.getElementById('foundCount').textContent=data.total!=null?data.total:tenders.length;
+    updateBulkBar();renderCards();renderTable();
+  }catch(e){
+    document.getElementById('cardsList').innerHTML='<div class="empty"><h3>Ошибка</h3><p>'+esc(e.message)+'</p></div>';
+  }
+}
+
+async function syncFromSites(fid){
+  var btn=document.getElementById('headerRefreshBtn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ Поиск на сайтах...';}
+  document.getElementById('cardsList').innerHTML='<div class="empty"><h3>🌐 Идёт поиск закупок на площадках...</h3><p>Заполняем поля поиска на сайтах по условиям выбранного фильтра</p></div>';
+  toast('🌐 Ищем закупки на площадках по условиям фильтра...');
+  try{
+    var url=fid?'/api/v1/tenders/sync?filter_id='+fid:'/api/v1/tenders/sync';
+    var r=await fetch(url,{method:'POST'});
+    if(r.ok){
+      var st=await r.json();
+      await loadSavedFilters();
+      if(currentSection!=='filters')await loadTenders();
+      toast('✓ Найдено на сайтах: '+st.fetched+', новых добавлено: '+st.saved);
+      return;
+    }
+  }catch(e){}
+  finally{
+    if(btn){btn.disabled=false;btn.textContent='↻ Обновить';}
+  }
+  await loadSavedFilters();
+  if(currentSection!=='filters')await loadTenders();
+}
+
+async function refreshAll(){
+  await syncFromSites(activeFilterId);
+}
+
+async function scrapeByCurrentFilter(){
+  await saveFilter(false);
+  if(!editingFilterId)return;
+  var btn=document.getElementById('scrapeFilterBtn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ Ищем на сайтах...';}
+  toast('🌐 Запущен поиск на площадках по условиям фильтра...');
+  try{
+    var r=await fetch('/api/v1/tenders/sync?filter_id='+editingFilterId,{method:'POST'});
+    if(r.ok){
+      var st=await r.json();
+      await loadSavedFilters();
+      await updatePreviewCount();
+      toast('✓ Собрано с сайтов: '+st.fetched+', новых в базе: '+st.saved);
+    }else{
+      toast('Ошибка поиска на площадках: HTTP '+r.status);
+    }
+  }catch(e){
+    toast('Ошибка сети: '+e.message);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='🌐 Найти на площадках';}
+  }
+}
+
+function renderSavedFiltersSidebar(){
+  var box=document.getElementById('savedFiltersList');
+  if(!box)return;
+  if(!savedFilters.length){
+    box.innerHTML='<div class="empty" style="padding:20px;"><p>Сохранённых фильтров пока нет. Нажмите «↺ Шаблоны» или создайте новый.</p></div>';
+    return;
+  }
+  box.innerHTML=savedFilters.map(function(sf){
+    var meta=(sf.keywords?'Ключи: '+esc(sf.keywords):'Без ключевых слов')+(sf.exclude_keywords?' • Минус: '+esc(sf.exclude_keywords):'')+(sf.expert_mode?' • ⚡ Экспертный':'');
+    return '<div class="sf-item '+(editingFilterId===sf.id?'active':'')+'" onclick="editFilter('+sf.id+')"><div class="sf-item-head"><span class="sf-item-name">'+esc(sf.name)+'</span><span class="sf-item-badge">'+sf.match_count+'</span></div><div class="sf-item-meta">'+meta+'</div></div>';
+  }).join('');
+}
+
+function renderFilterSourcesCheckboxes(selectedStr){
+  var sel=(selectedStr||'').split(',').map(function(s){return s.trim();}).filter(Boolean);
+  document.getElementById('sfSourcesGrid').innerHTML=ALL_SOURCES.map(function(src){
+    return '<label class="source-check"><input type="checkbox" value="'+src+'" '+(sel.indexOf(src)>=0?'checked':'')+' onchange="debouncedPreview()"><span>'+src+'</span></label>';
+  }).join('');
+}
+
+function _parseCsvSet(raw){
+  var s = new Set();
+  (raw || '').split(/[,;]+/).forEach(function(v){ if(v.trim()) s.add(v.trim()); });
+  return s;
+}
+
+function newFilterForm(){
+  editingFilterId=null;
+  document.getElementById('filterFormTitle').textContent='Задайте условия: что вы поставляете';
+  document.getElementById('resetFilterBtn').style.display='none';
+  document.getElementById('deleteFilterBtn').style.display='none';
+  document.getElementById('sfName').value='';
+  document.getElementById('sfKeywords').value='';
+  document.getElementById('sfExclude').value='';
+  document.getElementById('sfExpert').checked=true;
+  document.getElementById('sfOkr').value='';
+  document.getElementById('sfUnp').value='';
+  document.getElementById('sfIndustry').value='';
+  document.getElementById('sfMinAmount').value='';
+  document.getElementById('sfMaxAmount').value='';
+  document.getElementById('wordCountsPills').innerHTML='';
+  msState.msTypes = new Set();
+  msState.msStatuses = new Set(['Submission','SubmissionEss']);
+  msState.msRegions = new Set();
+  msState.msFinancing = new Set();
+  renderAllMultiSelects();
+  renderFilterSourcesCheckboxes('');renderSavedFiltersSidebar();updatePreviewCount();
+}
+
+function editFilter(fid){
+  var sf=savedFilters.find(function(x){return x.id===fid;});
+  if(!sf)return;
+  editingFilterId=sf.id;
+  document.getElementById('filterFormTitle').textContent='Редактирование: '+sf.name;
+  document.getElementById('resetFilterBtn').style.display=sf.preset_key?'inline-flex':'none';
+  document.getElementById('deleteFilterBtn').style.display='inline-flex';
+  document.getElementById('sfName').value=sf.name||'';
+  document.getElementById('sfKeywords').value=sf.keywords||'';
+  document.getElementById('sfExclude').value=sf.exclude_keywords||'';
+  document.getElementById('sfExpert').checked=Boolean(sf.expert_mode);
+  document.getElementById('sfOkr').value=sf.okr_codes||'';
+  document.getElementById('sfUnp').value=sf.customer_unps||'';
+  document.getElementById('sfIndustry').value=sf.industry||'';
+  document.getElementById('sfMinAmount').value=sf.min_amount!=null?sf.min_amount:'';
+  document.getElementById('sfMaxAmount').value=sf.max_amount!=null?sf.max_amount:'';
+  msState.msTypes = _parseCsvSet(sf.tender_types);
+  msState.msStatuses = _parseCsvSet(sf.statuses);
+  msState.msRegions = _parseCsvSet(sf.region);
+  msState.msFinancing = _parseCsvSet(sf.financing_sources);
+  renderAllMultiSelects();
+  renderFilterSourcesCheckboxes(sf.sources||'');renderSavedFiltersSidebar();updatePreviewCount();
+}
+
+function collectFilterFormPayload(){
+  var srcs=new Array();
+  document.querySelectorAll('#sfSourcesGrid input:checked').forEach(function(cb){srcs.push(cb.value);});
+  var minVal=document.getElementById('sfMinAmount').value.trim();
+  var maxVal=document.getElementById('sfMaxAmount').value.trim();
+  var typesArr = Array.from(msState.msTypes);
+  var statusArr = Array.from(msState.msStatuses);
+  var regArr = Array.from(msState.msRegions);
+  var finArr = Array.from(msState.msFinancing);
+  return{
+    name:document.getElementById('sfName').value.trim()||'Мой фильтр',
+    keywords:document.getElementById('sfKeywords').value.trim()||null,
+    exclude_keywords:document.getElementById('sfExclude').value.trim()||null,
+    expert_mode:document.getElementById('sfExpert').checked,
+    okr_codes:document.getElementById('sfOkr').value.trim()||null,
+    customer_unps:document.getElementById('sfUnp').value.trim()||null,
+    industry:document.getElementById('sfIndustry').value.trim()||null,
+    region:regArr.length?regArr.join(','):null,
+    tender_types:typesArr.length?typesArr.join(','):null,
+    statuses:statusArr.length?statusArr.join(','):null,
+    financing_sources:finArr.length?finArr.join(','):null,
+    min_amount:minVal?Number(minVal):null,
+    max_amount:maxVal?Number(maxVal):null,
+    sources:srcs.length?srcs.join(','):null,
+    is_active:true
+  };
+}
+
+function debouncedPreview(){clearTimeout(previewTimer);previewTimer=setTimeout(updatePreviewCount,260);}
+
+async function updatePreviewCount(){
+  try{
+    var r=await fetch('/api/v1/filters/preview-count',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(collectFilterFormPayload())
+    });
+    if(r.ok){
+      var d=await r.json();
+      document.getElementById('previewCountNum').textContent=d.count;
+      var pillsBox=document.getElementById('wordCountsPills');
+      if(d.word_counts&&d.word_counts.length){
+        pillsBox.innerHTML=d.word_counts.map(function(w){
+          return '<span class="word-pill">'+esc(w.word)+' <b>'+w.count+'</b></span>';
+        }).join('');
+      }else{
+        pillsBox.innerHTML='';
+      }
+    }
+  }catch(e){}
+}
+
+async function saveFilter(openAndScrape){
+  var payload=collectFilterFormPayload();
+  var url=editingFilterId?'/api/v1/filters/'+editingFilterId:'/api/v1/filters/';
+  var method=editingFilterId?'PATCH':'POST';
+  try{
+    var r=await fetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!r.ok){toast('Ошибка сохранения: HTTP '+r.status);return;}
+    var saved=await r.json();
+    editingFilterId=saved.id;
+    await loadSavedFilters();
+    toast('💾 Фильтр «'+saved.name+'» сохранён');
+    if(openAndScrape){
+      activeFilterId=saved.id;
+      switchSection('all');
+      await syncFromSites(saved.id);
+    }
+  }catch(e){toast('Ошибка сети: '+e.message);}
+}
+
+async function resetCurrentFilter(){
+  if(!editingFilterId)return;
+  var r=await fetch('/api/v1/filters/'+editingFilterId+'/reset',{method:'POST'});
+  if(!r.ok){toast('Не удалось сбросить фильтр');return;}
+  var restored=await r.json();
+  await loadSavedFilters();
+  editFilter(restored.id);
+  toast('↺ Фильтр восстановлен до первоначального состояния');
+}
+
+async function restoreDefaultFilters(){
+  var r=await fetch('/api/v1/filters/restore-defaults',{method:'POST'});
+  if(r.ok){
+    savedFilters=await r.json();
+    renderTopChips();
+    renderSavedFiltersSidebar();
+    toast('↺ Базовые 5 фильтров проверены и восстановлены');
+  }
+}
+
+async function deleteCurrentFilter(){
+  if(!editingFilterId)return;
+  await fetch('/api/v1/filters/'+editingFilterId,{method:'DELETE'});
+  if(activeFilterId===editingFilterId)activeFilterId=null;
+  toast('Фильтр удалён');await loadSavedFilters();newFilterForm();
+}
+
+async function patchTender(id,body){
+  var r=await fetch('/api/v1/tenders/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return await r.json();
+}
+
+async function toggleFav(id){
+  var t=tenders.find(function(x){return x.id===id;});if(!t)return;
+  var updated=await patchTender(id,{is_favorite:!t.is_favorite});Object.assign(t,updated);
+  toast(t.is_favorite?'⭐ Добавлено в сохранённые':'Убрано из сохранённых');
+  if(currentSection==='saved'&&!t.is_favorite)tenders=tenders.filter(function(x){return x.id!==id;});
+  renderCards();renderTable();
+}
+
+async function toggleHide(id){
+  var t=tenders.find(function(x){return x.id===id;});if(!t)return;
+  var updated=await patchTender(id,{is_hidden:!t.is_hidden});
+  toast(updated.is_hidden?'👁 Закупка скрыта':'↩ Возвращено в список');
+  selectedIds.delete(id);updateBulkBar();
+  tenders=tenders.filter(function(x){return x.id!==id;});
+  renderCards();renderTable();loadSavedFilters();
+}
+
+async function changeMarker(id,val){
+  var t=tenders.find(function(x){return x.id===id;});if(!t)return;
+  var body={marker:val};if(val!=='none'&&!t.is_favorite)body.is_favorite=true;
+  var updated=await patchTender(id,body);Object.assign(t,updated);
+  toast('Маркер: '+markerLabel(val));renderCards();renderTable();
+}
+
+function markerSelectHtml(t){
+  var cur=t.marker||'none';
+  var opts=MARKERS.map(function(m){return '<option value="'+m.value+'" '+(m.value===cur?'selected':'')+'>'+m.label+'</option>';}).join('');
+  return '<select class="marker-select m-'+esc(cur)+'" onchange="changeMarker('+t.id+',this.value)">'+opts+'</select>';
+}
+
+function toggleInlineDrawer(id,kind){
+  var el=document.getElementById('drawer-'+id+'-'+kind);if(!el)return;
+  var other=document.getElementById('drawer-'+id+'-'+(kind==='lots'?'files':'lots'));
+  if(other)other.classList.remove('open');
+  el.classList.toggle('open');
+}
+
+function buildLotsTable(lots){
+  if(!lots||!lots.length)return '<div style="color:var(--muted);font-size:.82rem;">Лоты по этой закупке не найдены</div>';
+  var rows=lots.map(function(l){
+    return '<tr><td>'+esc(l.lot_number)+'</td><td>'+highlightText(l.title)+'</td><td class="src">'+esc(l.okr_code||'—')+'</td><td>'+esc(l.quantity||'—')+'</td><td class="price">'+money(l.amount)+'</td></tr>';
+  }).join('');
+  return '<div class="table-wrap"><table><thead><tr><th>№</th><th>Наименование предмета</th><th>ОКРБ</th><th>Кол-во</th><th>Сумма, BYN</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function buildFilesList(files){
+  if(!files||!files.length)return '<div style="color:var(--muted);font-size:.82rem;">Прикреплённых документов нет</div>';
+  return '<div class="file-list">'+files.map(function(f){
+    var safeName=esc(f.filename).replace(/'/g,"\\'");
+    return '<div class="file-row"><span class="file-badge">'+esc(f.file_type)+'</span><span class="file-name">'+esc(f.filename)+'</span>'+
+      '<button class="btn btn-sm" onclick="openDocViewer('+f.id+',\''+safeName+'\')">👁 Просмотр текста</button>'+
+      '<a class="btn btn-sm btn-primary" href="/api/v1/tenders/files/'+f.id+'/download" target="_blank">⬇ Скачать</a></div>';
+  }).join('')+'</div>';
+}
+
+function renderCards(){
+  var listEl=document.getElementById('cardsList');
+  if(!tenders.length){listEl.innerHTML='<div class="empty"><h3>Ничего не найдено</h3><p>Нажмите на чип-фильтр или «↻ Обновить», чтобы запустить поиск на сайтах</p></div>';return;}
+  listEl.innerHTML=tenders.map(function(t){
+    var isSel=selectedIds.has(t.id);
+    var days=daysLeft(t.submission_end);
+    var daysClass=(days!==null&&days<=3)?'urgent':'';
+    var daysText=days===null?'':(days<=0?'Последний день подачи':(days===1?'Остался 1 день':'Осталось '+days+' дней'));
+    var hasComment=t.comment&&t.comment.trim().length>0;
+    var lots=t.lots||new Array();
+    var files=t.files||new Array();
+    return '<div class="card '+(isSel?'selected':'')+'">'+
+      '<div class="card-actions">'+
+        '<input type="checkbox" class="card-select-cb" title="Выделить карточку" '+(isSel?'checked':'')+' onchange="toggleSelectOne('+t.id+',this.checked)">'+
+        '<button title="Детали закупки" onclick="openDetail('+t.id+',\'info\')">📄</button>'+
+        '<button title="В сохранённые" class="'+(t.is_favorite?'fav':'')+'" onclick="toggleFav('+t.id+')">⭐</button>'+
+        '<button title="Скрыть закупку" class="'+(t.is_hidden?'hidden-active':'')+'" onclick="toggleHide('+t.id+')">'+(t.is_hidden?'↩':'👁')+'</button>'+
+      '</div>'+
+      '<div class="card-body">'+
+        '<div class="card-head">'+
+          '<a class="card-source" href="'+esc(t.source_url||'#')+'" target="_blank">'+esc(t.source)+' ↗</a>'+
+          '<span class="card-number">№ '+esc(t.source_id||'—')+'</span>'+
+          (daysText?'<span class="card-days '+daysClass+'">⏱ '+daysText+'</span>':'')+
+          '<span class="card-price">'+money(t.amount)+' BYN</span>'+
+          markerSelectHtml(t)+
+        '</div>'+
+        '<div class="card-title"><a onclick="openDetail('+t.id+',\'info\')">'+highlightText(t.title||'Без названия')+'</a></div>'+
+        '<div class="card-grid">'+
+          '<div class="card-field"><div class="label">Заказчик</div><div class="value">'+esc(t.customer_name||'Не указан')+'</div>'+(t.customer_unp?'<div class="sub">УНП '+esc(t.customer_unp)+'</div>':'')+'</div>'+
+          '<div class="card-field"><div class="label">Тип</div><div class="value">'+esc(t.tender_type||'—')+'</div></div>'+
+          '<div class="card-field"><div class="label">Подача</div><div class="value">'+fmtDate(t.submission_end)+'</div></div>'+
+          '<div class="card-field"><div class="label">Отрасль</div><div class="value">'+esc(t.industry||'—')+'</div></div>'+
+        '</div>'+
+        (t.financing_source?'<div class="card-financing"><div class="label">Источник финансирования</div><div>'+esc(t.financing_source)+'</div></div>':'')+
+        (hasComment?'<div class="card-comment-preview">💬 '+esc(t.comment)+'</div>':'')+
+        '<div class="card-footer">'+
+          '<a class="'+(lots.length?'has-items':'')+'" onclick="toggleInlineDrawer('+t.id+',\'lots\')">Лоты '+lots.length+' ▾</a>'+
+          '<a class="'+(files.length?'has-items':'')+'" onclick="toggleInlineDrawer('+t.id+',\'files\')">Файлы '+files.length+' ▾</a>'+
+          '<a class="'+(hasComment?'has-comment':'')+'" onclick="openDetail('+t.id+',\'comment\')">'+(hasComment?'💬 Комментарий (есть)':'+ Комментарий')+'</a>'+
+        '</div>'+
+        '<div class="inline-drawer" id="drawer-'+t.id+'-lots">'+buildLotsTable(lots)+'</div>'+
+        '<div class="inline-drawer" id="drawer-'+t.id+'-files">'+buildFilesList(files)+'</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function renderTable(){
+  document.getElementById('tableBody').innerHTML=tenders.map(function(t){
+    var isSel=selectedIds.has(t.id);
+    return '<tr class="'+(isSel?'selected':'')+'">'+
+      '<td><input type="checkbox" class="card-select-cb" '+(isSel?'checked':'')+' onchange="toggleSelectOne('+t.id+',this.checked)"></td>'+
+      '<td><span class="src">'+esc(t.source)+'</span><br>№ '+esc(t.source_id||'—')+'</td>'+
+      '<td><a style="cursor:pointer" onclick="openDetail('+t.id+',\'info\')">'+highlightText(t.title||'—')+'</a></td>'+
+      '<td>'+esc(t.customer_name||'—')+(t.customer_unp?'<br><span class="src">УНП '+esc(t.customer_unp)+'</span>':'')+'</td>'+
+      '<td>'+markerSelectHtml(t)+'</td>'+
+      '<td>'+fmtDate(t.submission_end)+'</td>'+
+      '<td class="price">'+money(t.amount)+'</td>'+
+    '</tr>';
+  }).join('');
+}
+
+async function openDocViewer(fileId,filename){
+  document.getElementById('docModalTitle').textContent='Документ: '+filename;
+  document.getElementById('docSearchInput').value='';
+  document.getElementById('docMatchInfo').textContent='';
+  document.getElementById('docViewerText').textContent='Извлекаем текст документа...';
+  document.getElementById('docModal').classList.add('show');
+  try{
+    var r=await fetch('/api/v1/tenders/files/'+fileId+'/text');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    var data=await r.json();
+    currentDocRawText=data.text||'';
+    renderDocText();
+  }catch(e){
+    document.getElementById('docViewerText').textContent='Ошибка чтения: '+e.message;
+  }
+}
+
+function renderDocText(){
+  var box=document.getElementById('docViewerText');
+  var q=document.getElementById('docSearchInput').value.trim();
+  var safe=esc(currentDocRawText);
+  if(!q||q.length<2){box.innerHTML=safe;document.getElementById('docMatchInfo').textContent='';return;}
+  var rx=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  var matches=0;
+  box.innerHTML=safe.replace(rx,function(m){matches++;return '<mark class="kw-hl">'+m+'</mark>';});
+  document.getElementById('docMatchInfo').textContent='Совпадений: '+matches;
+}
+
+function openDetail(id,activeTab){
+  activeTab=activeTab||'info';
+  var t=tenders.find(function(x){return x.id===id;});if(!t)return;
+  var lots=t.lots||new Array();
+  var files=t.files||new Array();
+  var contacts=new Array(t.customer_contact_phone,t.customer_contact_email).filter(Boolean).join(' / ')||'—';
+
+  document.getElementById('tenderModalBody').innerHTML=
+    '<div class="detail-head">'+
+      '<a class="card-source" href="'+esc(t.source_url||'#')+'" target="_blank">'+esc(t.source)+' ↗</a>'+
+      '<span class="card-number">№ '+esc(t.source_id||'—')+'</span>'+
+      '<span class="detail-price">'+money(t.amount)+' BYN</span>'+
+      markerSelectHtml(t)+
+    '</div>'+
+    '<div class="detail-title">'+highlightText(t.title||'Без названия')+'</div>'+
+    '<div class="detail-actions-bar">'+
+      '<button class="btn" id="modalFavBtn" onclick="modalToggleFav('+t.id+')">'+(t.is_favorite?'⭐ В сохранённых':'☆ Сохранить')+'</button>'+
+      '<button class="btn" onclick="toggleHide('+t.id+');closeModal(\'tenderModal\');">'+(t.is_hidden?'↩ Вернуть из скрытых':'👁 Скрыть')+'</button>'+
+      (t.source_url?'<a class="btn" href="'+esc(t.source_url)+'" target="_blank">Открыть на площадке ↗</a>':'')+
+    '</div>'+
+    '<div class="detail-grid">'+
+      '<div class="detail-field"><div class="label">Заказчик</div><div class="value">'+esc(t.customer_name||'Не указан')+'</div></div>'+
+      '<div class="detail-field"><div class="label">УНП заказчика</div><div class="value">'+esc(t.customer_unp||'—')+'</div></div>'+
+      '<div class="detail-field"><div class="label">Контактное лицо</div><div class="value">'+esc(t.customer_contact_person||'—')+'</div></div>'+
+      '<div class="detail-field"><div class="label">Телефон / E-mail</div><div class="value">'+esc(contacts)+'</div></div>'+
+      '<div class="detail-field"><div class="label">Тип закупки</div><div class="value">'+esc(t.tender_type||'—')+'</div></div>'+
+      '<div class="detail-field"><div class="label">Срок подачи</div><div class="value">'+fmtDate(t.submission_end)+'</div></div>'+
+      '<div class="detail-field"><div class="label">Место поставки</div><div class="value">'+esc(t.delivery_address||'—')+'</div></div>'+
+      '<div class="detail-field"><div class="label">Источник финансирования</div><div class="value">'+esc(t.financing_source||'—')+'</div></div>'+
+    '</div>'+
+    '<div class="tabs">'+
+      '<button class="tab '+(activeTab==='info'?'active':'')+'" data-tab="info">Сведения</button>'+
+      '<button class="tab '+(activeTab==='lots'?'active':'')+'" data-tab="lots">Лоты ('+lots.length+')</button>'+
+      '<button class="tab '+(activeTab==='files'?'active':'')+'" data-tab="files">Файлы ('+files.length+')</button>'+
+      '<button class="tab '+(activeTab==='comment'?'active':'')+'" data-tab="comment">Комментарий</button>'+
+    '</div>'+
+    '<div class="tab-content '+(activeTab==='info'?'active':'')+'" id="tab-info"><p style="color:var(--muted);font-size:.86rem;">Адрес заказчика: '+esc(t.customer_address||'не указан')+'</p></div>'+
+    '<div class="tab-content '+(activeTab==='lots'?'active':'')+'" id="tab-lots">'+buildLotsTable(lots)+'</div>'+
+    '<div class="tab-content '+(activeTab==='files'?'active':'')+'" id="tab-files">'+buildFilesList(files)+'</div>'+
+    '<div class="tab-content '+(activeTab==='comment'?'active':'')+'" id="tab-comment">'+
+      '<textarea class="comment-area" id="modalCommentInput" placeholder="Заметка для коллег...">'+esc(t.comment||'')+'</textarea>'+
+      '<div style="margin-top:10px;display:flex;gap:10px;">'+
+        '<button class="btn btn-primary" onclick="saveComment('+t.id+')">💾 Сохранить</button>'+
+        '<button class="btn btn-danger" onclick="deleteComment('+t.id+')">🗑 Удалить</button>'+
+      '</div>'+
+    '</div>';
+
+  document.querySelectorAll('#tenderModal .tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      document.querySelectorAll('#tenderModal .tab').forEach(function(x){x.classList.remove('active');});
+      tab.classList.add('active');
+      document.querySelectorAll('#tenderModal .tab-content').forEach(function(c){c.classList.remove('active');});
+      document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+    });
+  });
+  document.getElementById('tenderModal').classList.add('show');
+}
+
+async function modalToggleFav(id){
+  await toggleFav(id);
+  var t=tenders.find(function(x){return x.id===id;});
+  var btn=document.getElementById('modalFavBtn');
+  if(btn&&t)btn.textContent=t.is_favorite?'⭐ В сохранённых':'☆ Сохранить';
+}
+
+async function saveComment(id){
+  var text=document.getElementById('modalCommentInput').value.trim();
+  var t=tenders.find(function(x){return x.id===id;});if(!t)return;
+  var updated=await patchTender(id,{comment:text});Object.assign(t,updated);
+  toast('💾 Комментарий сохранён');renderCards();renderTable();
+}
+
+async function deleteComment(id){document.getElementById('modalCommentInput').value='';await saveComment(id);}
+function closeModal(modalId){document.getElementById(modalId).classList.remove('show');}
+document.getElementById('tenderModal').addEventListener('click',function(e){if(e.target.id==='tenderModal')closeModal('tenderModal');});
+document.getElementById('docModal').addEventListener('click',function(e){if(e.target.id==='docModal')closeModal('docModal');});
+document.getElementById('confirmDeleteModal').addEventListener('click',function(e){if(e.target.id==='confirmDeleteModal')closeModal('confirmDeleteModal');});
+
+(async function init(){
+  renderAllMultiSelects();
+  await loadSavedFilters();
+  await loadTenders();
+})();
+</script>
+</body>
+</html>
+
+

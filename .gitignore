@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.db
+*.sqlite
+build/
+dist/
+*.spec
+backend/uploads/
+backend/goszakupki_state.json
